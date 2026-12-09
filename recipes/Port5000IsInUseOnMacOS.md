@@ -12,4 +12,4 @@ Error response from daemon: Ports are not available: exposing port TCP 0.0.0.0:5
 
 Changing the port number to 5001 is an option of course, but then you might run into other connectivity issues. If changing the port is not an option, just open the **System Settings** on you Mac, search for `airpl` and select the **AirPlay Receiver** so you can switch it off. (You'll need elevated privileges for that, so keep your password ready.)
 
-![AirPlay Receiver System Settings](images/SystemSettings/AirPlay%20Receiver.png)
+![AirPlay Receiver System Settings](../images/SystemSettings/AirPlay%20Receiver.png)
