@@ -22,7 +22,7 @@ services:
     nginx-proxy-acme:
       # nginx_location.conf
         container_name: nginx-proxy-acme
-        image: nginxproxy/acme-companion:2.2.10
+        image: nginxproxy/acme-companion:2.8.3
         restart: always
         networks:
          - nginx-proxy
