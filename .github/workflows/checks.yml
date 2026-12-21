@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - run: pip install "ruff==${RUFF_VERSION}"
       - name: ruff
         run: ruff check --output-format=github .
@@ -110,7 +110,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           # recipes/DataApiBuilder.md installs dab/ on Python 3.12.
-          python-version: "3.12"
+          python-version: "3.15"
       - run: pip install pip-audit
       # One pip-audit run per manifest: the two are separate environments and
       # resolving them together fails on dependency conflicts that nobody has.
@@ -128,7 +128,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           # recipes/DataApiBuilder.md installs dab/ on Python 3.12.
-          python-version: "3.12"
+          python-version: "3.15"
       - run: pip install -r dab/requirements.txt -r tests/requirements.txt
       - name: pytest
         run: pytest tests/test_dab_recipe.py -v
