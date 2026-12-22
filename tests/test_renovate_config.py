@@ -1,13 +1,25 @@
 """The acceptance criteria of ONN-27 ("renovate.json for OnnoH/toolbox"), as tests.
 
 AC-1  The repo has a `renovate.json` at the root, matching the config the issue
-      specifies: the Renovate schema, `config:recommended`, and one package rule
-      that automerges minor, patch, pin and digest updates.
+      specifies: the Renovate schema, `config:recommended`, the weekly window
+      and one package rule that groups the GitHub Actions updates (ONN-627).
 AC-2  `npx --package renovate renovate-config-validator renovate.json` exits 0.
+      The same command runs in all seven OnnoH repos (ONN-627 AC-6).
 AC-3  The checks that cover AC-1 and AC-2 run on every pull request, so "checks
       green" is a statement about these criteria and not only about ONN-8's.
 AC-4  A change to the Renovate config leaves `.github/` alone: the board owns
       that directory as code owner.
+
+ONN-627 rewrote the config to make Renovate quieter; its criteria are tested
+below under their own numbers:
+
+ONN-627 AC-1  Every GitHub Actions update comes as one pull request, majors
+              included.
+ONN-627 AC-2  Renovate opens pull requests once a week, read in
+              Europe/Amsterdam; a security update does not wait for that.
+ONN-627 AC-3  The Dependency Dashboard is off, so Renovate files no issue.
+ONN-627 AC-4  Automerge appears nowhere: the ruleset on main wants QA's
+              approval, so Renovate could never merge anything itself.
 
 Like the ONN-8 tests, the AC-2 tests come in a pair: one validates the config
 in the repo, one validates a config with a planted mistake, so that a validator
@@ -27,18 +39,25 @@ REPO = Path(__file__).resolve().parent.parent
 CONFIG = REPO / "renovate.json"
 WORKFLOW = REPO / ".github" / "workflows" / "checks.yml"
 
-# The config ONN-27 asks for, as the issue writes it.
+# The config ONN-27 asks for as ONN-627 rewrote it, as the issues write it.
 EXPECTED = {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": ["config:recommended"],
+    "timezone": "Europe/Amsterdam",
+    "schedule": ["before 6am on monday"],
+    "dependencyDashboard": False,
+    "vulnerabilityAlerts": {
+        "description": "A security update does not wait for the weekly window.",
+        "schedule": ["at any time"],
+    },
     "packageRules": [
         {
             "description": (
-                "Merge minor, patch, pin and digest updates once CI is green; "
-                "majors wait for a maintainer."
+                "Every GitHub Actions update in one pull request, majors included."
             ),
-            "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-            "automerge": True,
+            "matchManagers": ["github-actions"],
+            "groupName": "github-actions",
+            "separateMajorMinor": False,
         }
     ],
 }
@@ -71,12 +90,66 @@ def test_ac1_config_matches_the_specified_config():
     assert json.loads(CONFIG.read_text(encoding="utf-8")) == EXPECTED
 
 
-def test_ac1_automerge_rule_covers_the_four_update_types_and_no_more():
-    rule = json.loads(CONFIG.read_text(encoding="utf-8"))["packageRules"][0]
-    assert rule["automerge"] is True
-    assert sorted(rule["matchUpdateTypes"]) == ["digest", "minor", "patch", "pin"]
-    assert "major" not in rule["matchUpdateTypes"], (
-        "AC-1: majors wait for a maintainer, so they may not automerge"
+# --------------------------------------------------------------------------
+# ONN-627 AC-1: every GitHub Actions update in one pull request
+# --------------------------------------------------------------------------
+
+
+def actions_rules():
+    rules = json.loads(CONFIG.read_text(encoding="utf-8"))["packageRules"]
+    return [rule for rule in rules if rule.get("matchManagers") == ["github-actions"]]
+
+
+def test_onn627_ac1_one_rule_groups_the_github_actions_updates():
+    rules = actions_rules()
+    assert len(rules) == 1, (
+        "ONN-627 AC-1: expected exactly one rule for the github-actions manager"
+    )
+    assert rules[0].get("groupName"), (
+        "ONN-627 AC-1: without a groupName every update gets its own pull request"
+    )
+
+
+def test_onn627_ac1_majors_ride_along_in_the_same_pull_request():
+    assert actions_rules()[0].get("separateMajorMinor") is False, (
+        "ONN-627 AC-1: without separateMajorMinor false a major splits off into "
+        "a pull request of its own"
+    )
+
+
+# --------------------------------------------------------------------------
+# ONN-627 AC-2, AC-3, AC-4: weekly, no dashboard, no automerge
+# --------------------------------------------------------------------------
+
+
+def test_onn627_ac2_pull_requests_come_in_a_weekly_window():
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    assert config.get("schedule"), "ONN-627 AC-2: no schedule, so PRs come at any time"
+    assert config.get("timezone") == "Europe/Amsterdam", (
+        "ONN-627 AC-2: the window is read in the board's timezone"
+    )
+
+
+def test_onn627_ac2_security_updates_do_not_wait_for_the_window():
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    assert config.get("vulnerabilityAlerts", {}).get("schedule") == ["at any time"], (
+        "ONN-627 AC-2: a vulnerability fix may not wait for monday"
+    )
+
+
+def test_onn627_ac3_the_dependency_dashboard_is_off():
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    assert config.get("dependencyDashboard") is False, (
+        "ONN-627 AC-3: Renovate would keep a Dependency Dashboard issue open"
+    )
+
+
+def test_onn627_ac4_nothing_automerges():
+    # Read as text: the rule is removed, not set to false, so the word may not
+    # be in the file at all. The ruleset on main wants QA's approval, so
+    # Renovate could never merge anything itself.
+    assert "automerge" not in CONFIG.read_text(encoding="utf-8").lower(), (
+        "ONN-627 AC-4: renovate.json still mentions automerge"
     )
 
 
