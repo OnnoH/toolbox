@@ -3,7 +3,7 @@ version: '3' # Version of the Docker Compose file format
 services:
     nginx-proxy:
         container_name: nginx-proxy
-        image: nginxproxy/nginx-proxy:1.5.1-alpine
+        image: nginxproxy/nginx-proxy:1.11.9-alpine
         restart: "always" # Always restart container
         labels:
           - "com.github.nginx-proxy.nginx"
