@@ -40,7 +40,7 @@ services:
 
     my-website:
         container_name: my-website
-        image: nginx:1.25.4-alpine
+        image: nginx:1.31.11-alpine
         restart: always
         networks:
          - nginx-proxy
