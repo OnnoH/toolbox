@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - name: eslint
         # The repo keeps no package.json: eslint.config.mjs needs no plugins,
         # so npx fetches the pinned ESLint and nothing else.
@@ -132,7 +132,7 @@ jobs:
           python-version: "3.15"
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "26"
       - run: pip install -r tests/requirements.txt "ruff==${RUFF_VERSION}"
       - name: pytest
         # test_dab_recipe.py needs dab/requirements.txt; dab-recipe runs it.
